@@ -57,10 +57,10 @@ color: purple
 
 **推进循环**：调 `get_blueprint_status(artifact_id)`，按 `poll_after_ms` 间隔（`sleep` 对应秒数）再查；429 按 `retry_after_ms` 退避。最多轮询约 10 分钟，超限返回进度与 `artifact_id`。遇到下列情况立即带回：
 
-- `needs_clarification`：`get_technical_blueprint` 取 `pending_clarifications`，原样带回题目、选项与 `thread_id`。
+- `needs_clarification` 且 `next_actions` 含 `answer_blueprint_clarification`：`get_technical_blueprint` 取 `pending_clarifications`，原样带回题目、选项与 `thread_id`。没有作答工具时是瞬时状态，继续轮询。
 - `awaiting_repository_confirmation`：`get_blueprint_repository_gate` 取快照，带回逐仓 `role`、`responsibility`、`fitness`（`verdict` / `task_status` / `current_state_summary`）、`pending_research`、`removed`，以及 `gate_token`、`ready_to_lock`、`lock_blockers`。任一 direct 候选 `task_status=failed` 或职责 / 适配结论 / 现状摘要为空时，标注「调研证据不全，不能请用户确认」，并列出缺失字段。
 - `waiting_on=repository_research_failed`：同上，带回失败仓与缺失字段。
-- `next_actions` 含 finding 处置工具：`get_blueprint_review` 取 `findings` / `unresolved_blockers`，原样带回。
+- `next_actions` 含 finding 处置工具：`get_blueprint_review` 取 `finding_groups`、`findings` / `unresolved_blockers`，按组带回（每组规则、条数、阻塞与否、代表性原文、线程 ID）。
 - `pending_review`：`get_technical_blueprint` 取完整 `markdown`（首行水印如实保留）与 `artifact_version_id`、`content_hash`，带回供主 agent 请用户终审。
 - `recovering`：带回失败仓与 `next_actions` 里可用的重试动作，不自行重试。
 - `confirmed` / `done`：带回完整 `markdown` 与坐标。

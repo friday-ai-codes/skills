@@ -65,7 +65,7 @@ get_blueprint_status(artifact_id=...)
 | `status` / `waiting_on` | 含义 | 怎么做 |
 | --- | --- | --- |
 | `accepted` / `running` | 服务端在路由、调研、拟方案 | 按 `poll_after_ms` 等，再查 |
-| `needs_clarification` | AI 有待澄清问题 | 见「关口一：澄清作答」 |
+| `needs_clarification` | AI 有待澄清问题 | `next_actions` 里有 `answer_blueprint_clarification` 时见「关口一：澄清作答」；没有作答工具说明是阶段切换中的瞬时状态，继续按 `poll_after_ms` 轮询 |
 | `awaiting_repository_confirmation` | 仓库确认门开着 | 见「关口二：仓库确认门」 |
 | `waiting_on=repository_research_failed` | 有候选仓调研失败 | 见「仓库确认的调研证据门禁」 |
 | `recovering` | 某仓方案或融合失败，正在恢复 | `next_actions` 里有 `retry_blueprint_repo_plan` / `retry_blueprint_merge` 时，先告诉用户哪个仓失败、为什么，用户同意再重试；否则继续等 |
@@ -102,8 +102,8 @@ get_blueprint_status(artifact_id=...)
 
 `approve_technical_blueprint` 返回 `409 blocked`，或 `next_actions` 里出现 finding 处置工具时：
 
-1. `get_blueprint_review(artifact_id)`，读 `findings` 与 `unresolved_blockers`。
-2. 把每条阻塞 finding 的原文、位置、严重级别给用户看，问用户：
+1. `get_blueprint_review(artifact_id)`，读 `finding_groups`（按规则归并的意见组）、`findings` 与 `unresolved_blockers`。
+2. **按组**给用户看：每组说明规则含义、条数、代表性原文和是否阻塞，先列阻塞组；用户要看细节时再展开组内逐条。同一组往往是同一个根因（例如一批「接口缺交付信息」其实都是「这些不是本次交付的接口」），优先问用户这一组该怎么定，再按决定逐条处置。问用户：
    - 需要改方案 → `request_technical_blueprint_changes`（见关口四的返工范围），改完重新评审；
    - 已经采纳并修好 → `resolve_blueprint_finding(thread_id, reason)`；
    - 判为误报 → `dismiss_blueprint_finding(thread_id, reason)`。
