@@ -46,6 +46,7 @@ description: "技术方案编排环节的单跑与能力测试：仓库路由、
 
 ## 调研环节注意事项
 
+- 这里的调研是**沙箱单跑**，不会写回任何正式技术蓝图。正式蓝图里某个仓调研失败、要重跑或升级调研，用仓库确认门动作 `apply_blueprint_repository_gate_action`（`upgrade_research`，或 `edit_responsibility` + `rerun=true`），见 `friday-solution`。
 - `role=direct` 的仓会起隔离容器深调研（数分钟到 30 分钟），`role=indirect` 走服务端轻量合成
   （秒级）；无在线 runner 时深调研自动降级轻量合成（返回 `degraded=true`，如实告知用户）。
 - 发起后用 `get_repo_research` 轮询，`all_terminal=true` 即全部出结论；深调研在途时建议

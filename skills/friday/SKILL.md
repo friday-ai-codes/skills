@@ -91,7 +91,7 @@ npx -y @friday-ai-codes/mcp@0.7.0 setup
 
 安装器会给 Cursor / Claude Code 装两个 Friday subagent。宿主里存在它们时，**优先委托而不是在主对话里裸调工具**——subagent 有独立上下文，轮询与海量召回结果不会污染主对话：
 
-- **`friday-plan`**（技术方案编排）：`friday-solution` 的三段链与 `friday-feishu` 的蓝图澄清链都可以整段委托。分工是固定的：subagent 负责发起、轮询、取件；**与用户的确认环节永远留在主对话**——subagent 会把待确认问题 / 待澄清题原样带回，你呈现给用户、拿到真实答复后，再带着 `session_id`（或 `blueprint_artifact_id`）+ 答复原文派它续跑。派单时必须写明：任务阶段（发起 / 续跑 / 蓝图取件）+ 对应输入。
+- **`friday-plan`**（技术方案编排）：`friday-solution` 与 `friday-feishu` 的技术蓝图都可以委托。分工是固定的：subagent 负责发起、按服务端节奏轮询、读快照/读评审，并执行用户已明确授权的动作；**四道人工关口（澄清作答、仓库确认门、评审阻塞项、终审）的确认永远留在主对话**，终审批准由你亲自调用。subagent 每到关口会把材料原样带回，你呈现给用户、拿到真实答复后，再带着 `artifact_id`（飞书另带 `technical_plan_id`）+ 答复原文 + 要执行的动作派它续跑。
 - **`friday-research`**（只读调研）：跨仓追接口、历史交付检索、编码开工前的项目上下文召回，丢给它拿回带 ID 出处的证据摘要即可。
 
 宿主没有 subagent 机制（Codex / Gemini CLI / OpenCode）时照常按各技能正文直接驱动工具，流程与护栏完全一致。

@@ -11,19 +11,35 @@ X-Friday-Run-ID: {工作流首个调用返回的 run_id，首个调用可省略}
 
 ## Canonical blueprint 契约
 
-一旦创建响应给出 `blueprint_artifact_id`，必须停止把下面的 legacy 三工具当作完整控制面，
-改用 canonical blueprint 端点：
+feature list 入口与飞书入口默认都走技术蓝图。创建响应给出 `artifact_id`（feature list）或
+`blueprint_artifact_id`（飞书）后，必须停止把下面的 legacy 三工具当作完整控制面，改用
+canonical blueprint 端点。下一步允许调哪些工具以 `get_blueprint_status` 的 `next_actions` 为准。
 
 | 工具 | 路径 | 核心请求字段 |
 | --- | --- | --- |
 | `create_feishu_technical_plan` | `/api/mcp/tools/create_feishu_technical_plan/` | `context_id`, `idempotency_key`, `blueprint_project_id`, `primary_team` |
+| `get_blueprint_status` | `/api/mcp/tools/get_blueprint_status/` | `artifact_id`（或 `session_id` / `operation_id`） |
 | `get_technical_blueprint` | `/api/mcp/tools/get_technical_blueprint/` | `artifact_id` |
 | `answer_blueprint_clarification` | `/api/mcp/tools/answer_blueprint_clarification/` | `thread_id`, `body`, `artifact_id`（可选校验） |
-| `request_technical_blueprint_changes` | `/api/mcp/tools/request_technical_blueprint_changes/` | `artifact_id`, `comment`, `rework_scope` |
+| `get_blueprint_repository_gate` | `/api/mcp/tools/get_blueprint_repository_gate/` | `artifact_id` |
+| `apply_blueprint_repository_gate_action` | `/api/mcp/tools/apply_blueprint_repository_gate_action/` | `action`, `repository_id`, `artifact_id`, `role` / `responsibility` / `rerun` / `reason` |
+| `confirm_blueprint_repository_gate` | `/api/mcp/tools/confirm_blueprint_repository_gate/` | `artifact_id`, `expected_gate_version`, `expected_gate_snapshot_hash` |
+| `get_blueprint_review` | `/api/mcp/tools/get_blueprint_review/` | `artifact_id` |
+| `resolve_blueprint_finding` / `dismiss_blueprint_finding` | `/api/mcp/tools/{tool}/` | `thread_id`, `reason` |
+| `get_blueprint_repo_plan` / `retry_blueprint_repo_plan` | `/api/mcp/tools/{tool}/` | `artifact_id`；重试带 `retry_coordinates` 三项 |
+| `request_technical_blueprint_changes` | `/api/mcp/tools/request_technical_blueprint_changes/` | `artifact_id`, `comment`, `rework_scope`, `rework_repository_ids` |
 | `approve_technical_blueprint` | `/api/mcp/tools/approve_technical_blueprint/` | `artifact_id`, `artifact_version_id`, `content_hash`, `technical_plan_id` |
 
-控制顺序固定为：取件并核验 `project_id` → 真人逐题澄清 → 原样展示 `pending_review`
-的 `markdown` → 真人选择退回或批准。批准必须提交刚展示的同一 `artifact_version_id` 和
+`get_blueprint_status` 按 `poll_after_ms` 轮询，`poll_after_ms=0` 时停止；429 按响应体
+`retry_after_ms`（毫秒）或 `Retry-After` 头退避。仓库确认门的 `repo_confirmation` 线程不能用
+`answer_blueprint_clarification` 作答（返回 `not_answerable`），必须走仓库确认门三件套；锁定时
+原样回传最近一次读快照的 `gate_token.gate_version` 与 `gate_token.gate_snapshot_hash`。
+`approve_technical_blueprint` 返回 409 `blocked` 时先用 `get_blueprint_review` 读阻塞 finding，
+经用户决定后处置或返工。feature list 入口的蓝图没有 `technical_plan_id`，只能在 Friday Web
+控制台批准。
+
+控制顺序固定为：取件并核验 `project_id` → 真人逐题澄清 → 真人确认仓库集并锁定 →
+处置评审阻塞项 → 原样展示 `pending_review` 的 `markdown` → 真人选择退回或批准。批准必须提交刚展示的同一 `artifact_version_id` 和
 `content_hash`；收到 `stale` 时重新取件并重新确认。只有
 `approve_technical_blueprint` 返回 `confirmed` envelope 后才允许进入 Coding。
 
@@ -57,15 +73,17 @@ Project，并且不得仅因 Project 缺失而阻断。只有已绑定 Project �
 ### 仓库确认的调研证据门禁
 
 HTTP 返回的 `repo_confirmation` 只有在候选仓调研成功且证据可读时才能交给人类回答。
-若任一 direct 候选的 `task_status` 为 `failed`，或者候选的 `responsibility` 为空、
-`fitness.reasons` 为空、`current_state_summary` 为空，必须标记为调研失败并停止：
+读 `get_blueprint_repository_gate` 快照时，若任一 direct 候选的 `task_status` 为 `failed`，
+或者候选的 `responsibility` 为空、`fitness.verdict` / `fitness.reasons` 为空、
+`current_state_summary` 为空，必须标记为调研失败并停止：
 
 - 不得发布或展示为可回答的 `repo_confirmation`，不得要求人类在无证据时盲选仓库。
 - 不得调用 `answer_blueprint_clarification`，不得用路由分数或 `matched_domains` 冒充
   仓库现状证据。
-- 必须列出失败仓库与缺失字段并重跑 repo_research；恢复后重新调用
-  `get_technical_blueprint`，确认所有 direct 候选都有职责、适配理由和现状摘要，才可
-  展示新的仓库确认题。
+- 必须列出失败仓库与缺失字段并重跑 repo_research：经用户同意后调
+  `apply_blueprint_repository_gate_action`（`upgrade_research`，或 `edit_responsibility` +
+  `rerun=true`）；不要用 `start_repo_research`（沙箱单跑，不写回蓝图）。恢复后重新读快照，
+  确认所有 direct 候选都有职责、适配结论和现状摘要，才可请用户确认。
 - 恢复期间不得批准、生成 confirmed envelope 或派发 Coding。
 
 ### Cancelled/orphan 只读不变量
@@ -80,6 +98,7 @@ HTTP 返回的 `repo_confirmation` 只有在候选仓调研成功且证据可读
 - 禁止调用 `approve_technical_blueprint`。
 - 禁止调用 `request_technical_blueprint_changes`。
 - 禁止调用 `start_repo_research`。
+- 禁止调用仓库确认门与 finding 处置的写工具。
 - 禁止派发 Coding，也禁止创建或唤醒任何后续任务。
 
 只有宿主策略明确允许时，才能追加不改变状态的 reconciliation `metadata` 或评论；否则
@@ -94,6 +113,8 @@ HTTP 返回的 `repo_confirmation` 只有在候选仓调研成功且证据可读
    `expected_revision`；读取与写入之间不得执行其他操作。
 2. 下列动作全部算写操作：Issue 状态写入、Issue metadata 写入、Issue 评论写入，
    以及 `create_feishu_technical_plan`、`answer_blueprint_clarification`、
+   `apply_blueprint_repository_gate_action`、`confirm_blueprint_repository_gate`、
+   `resolve_blueprint_finding`、`dismiss_blueprint_finding`、
    `approve_technical_blueprint`、`request_technical_blueprint_changes`、
    `start_repo_research`、legacy `create_feature_tech_plan` /
    `confirm_feature_tech_plan` 和 Coding 派发。
@@ -108,7 +129,9 @@ HTTP 返回的 `repo_confirmation` 只有在候选仓调研成功且证据可读
 
 ## Legacy feature list 工具契约
 
-以下三个工具只负责 feature list 初始方案链，并共享同一响应形状（见下「响应字段」）。
+以下三个工具共享同一响应形状（见下「响应字段」）。`create_feature_tech_plan` 在两条链上都是发起入口；
+`confirm_feature_tech_plan` / `get_feature_tech_plan` 只在服务端切回旧链时使用，蓝图会话调
+`confirm_feature_tech_plan` 会返回 400 `blueprint_thread_answer_required`。
 
 | 工具 | 路径 | 请求字段 |
 | --- | --- | --- |
@@ -122,7 +145,8 @@ HTTP 返回的 `repo_confirmation` 只有在候选仓调研成功且证据可读
 | --- | --- |
 | `session_id` | 方案会话 ID，贯穿三个工具 |
 | `status` | `awaiting_confirmation` / `researching` / `completed` / `failed` |
-| `questions` | 待确认题 `[{question_id, question, type, options, recommended}]` |
+| `questions` | 待确认题 `[{question_id, question, type, options, recommended}]`；蓝图会话里 `question_id` 即 `thread_id`、附 `kind`，`recommended` 恒为空 |
+| `artifact_id` / `current_status` | 蓝图会话才有：蓝图 ID 与真实蓝图状态（`completed` 可能只是 `pending_review`，不等于已批准） |
 | `classification` | `{items: [{key, module, name, change_type, confidence, evidence_files, suggested_location, reason}], summary: {new, modify, unclear}}` |
 | `routing` | 仓库路由候选 |
 | `plan` | 结构化 MergedPlan（`completed` 时才有） |
@@ -166,6 +190,7 @@ curl -sS -X POST "${FRIDAY_BASE_URL}/api/mcp/tools/get_feature_tech_plan/" \
 | error_code | HTTP | 含义与处理 |
 | --- | --- | --- |
 | `authentication_failed` | 401 | Access Token 无效，引导运行 `npx -y @friday-ai-codes/mcp@0.7.0 setup` |
+| `blueprint_thread_answer_required` | 400 | 蓝图会话不受理 `confirm_feature_tech_plan`，改走蓝图作答与仓库确认门 |
 | `invalid_params` | 400 | 三个取数源一个都没给，或参数格式错 |
 | `branch_not_bound` | 400 | 分支未绑定项目，引导用户在项目工作台「关联分支」绑定 |
 | `empty_feature_list` | 400 | 未解析出功能点（项目未录 feature list，或文本无可识别结构） |
