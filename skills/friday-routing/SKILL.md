@@ -53,7 +53,7 @@ description: "由 feature list / PRD 出「仓库路由与落点判定矩阵」�
 
 对每个功能点，在候选仓里找到**真实落点**。
 
-1. `search_rag_chunks` 是主力：用功能点描述做 `query`（带 `repository_id`，可选 `branch` / `top_k` / `max_tokens`），混合语义 + 关键词 + 图谱检索，定位相关模块。
+1. `search_rag_chunks` 是主力：用功能点描述做 `query`（带 `repository_id`，可选 `branch` / `top_k` / `max_tokens`），以语义检索为主、附带图谱扩散（关键词通道默认关闭），定位相关模块；精确标识符 / 接口路径用 `grep_repository`。
 2. 需要**穷举**时切 `grep_repository`（语义检索保证不了全量）。推荐两步法：先 `output_mode="files_only"` 看命中分布，再 `output_mode="content"` + `context_lines` 抠关键上下文——能省掉大量精确读文件的往返。支持正则、大小写开关、`paths` / `include_globs` / `exclude_globs` 过滤。
 3. `list_repository_files` 浅扫目录结构，确认落点形态（这个仓库是按 feature 分目录还是按层分目录，新代码该放哪）。
 4. `get_repository_file` 读精确文件（支持行范围），确认命中的确实是这个功能点该改的地方。

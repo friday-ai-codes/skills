@@ -9,7 +9,7 @@ description: "由 feature list 生成技术方案（技术蓝图）：判定每�
 
 ## 前置门槛
 
-看不到 `friday` MCP 工具，或调用返回 401，引导用户运行 `npx -y @friday-ai-codes/mcp@0.7.0 setup`（见 `friday` 技能「环境未就绪」一节）。403 多半是项目权限而不是令牌问题，读返回里的 `error_code` 如实告诉用户。保留首个响应的 `run_id`。
+看不到 `friday` MCP 工具，或调用返回 401，引导用户运行 `npx -y @friday-ai-codes/mcp@0.7.0 setup`（见 `friday` 技能「环境未就绪」一节）。MCP 客户端会把 401 和 403 都报成 `mcp_authentication_failed`，用错误结果 `_meta['friday/error'].http_status` 区分：401 是令牌失效，引导重跑 setup；403 多半是项目权限（不是项目成员、服务账号令牌调了写入工具），如实告诉用户，不要让用户重建令牌。保留首个响应的 `run_id`。
 
 本技能依赖蓝图工具（`get_blueprint_status`、仓库确认门三件套、finding 处置、`approve_technical_blueprint`）。运行时里没有这些工具，说明 MCP 版本过旧：告诉用户升级 MCP 并停止，**不要**退回旧的三段式链路绕过人审。
 
@@ -22,7 +22,7 @@ description: "由 feature list 生成技术方案（技术蓝图）：判定每�
    - 评审阻塞项处置（AI 评审提出的 BLOCKER：修还是判误报）；
    - 终审（批准，或打回返工）。
 3. **`completed` 不等于批准**。只有 `current_status=confirmed` 的蓝图才能拿去编码；`pending_review` 是「方案已出、还没人审」，只能当草稿展示。
-4. **轮询听服务端的节奏**：按 `poll_after_ms` 间隔再查；`poll_after_ms=0` 表示不用再轮询（终态或在等人）；429 按 `_meta` 里的 `friday/retry_after_ms` 退避。
+4. **轮询听服务端的节奏**：按 `poll_after_ms` 间隔再查；只有终态（`confirmed`、`failed` 等）时 `poll_after_ms=0`，停止轮询。等人时（`waiting_on` 非空，如澄清、仓库确认门、终审）服务端会把间隔拉长到 10 秒以上——这时先把关口材料交给用户、等用户回话，不要空转轮询；429 按 `_meta` 里的 `friday/retry_after_ms` 退避。
 
 ## 第一步：发起
 

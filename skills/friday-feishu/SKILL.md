@@ -15,7 +15,7 @@ description: "当用户给出飞书项目（Feishu Project）工作项——需�
 - 创建方案文档需要飞书 Docs 应用凭证和 `feishu_doc_folder_token`；
 - 执行需要仓库 Git 凭证。
 
-凭证缺失时给出指向 Friday 设置页的具体清单，不要在本地重试。403 多半是项目权限问题，读返回里的 `error_code` 如实告诉用户。运行时里没有蓝图工具（`get_blueprint_status`、仓库确认门、`approve_technical_blueprint`）时，说明 MCP 版本过旧，提示升级并停止。
+凭证缺失时给出指向 Friday 设置页的具体清单，不要在本地重试。MCP 客户端会把 401 和 403 都报成 `mcp_authentication_failed`，用错误结果 `_meta['friday/error'].http_status` 区分：401 是令牌失效，引导重跑 setup；403 多半是项目权限问题，如实告诉用户，不要让用户重建令牌。运行时里没有蓝图工具（`get_blueprint_status`、仓库确认门、`approve_technical_blueprint`）时，说明 MCP 版本过旧，提示升级并停止。
 
 ## 模式判定
 

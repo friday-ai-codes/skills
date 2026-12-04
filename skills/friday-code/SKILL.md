@@ -43,7 +43,7 @@ description: "当用户要 Friday 操作或追踪某个远端已索引仓库时�
 
 前置：需要 `repository_id`，没有就先跑阶段一。
 
-1. `search_rag_chunks`，用需求或分析焦点做 `query`（`repository_id`，可选 `branch` / `top_k` / `max_tokens`）。这是主力证据工具——混合语义 + 关键词 + 图谱检索。
+1. `search_rag_chunks`，用需求或分析焦点做 `query`（`repository_id`，可选 `branch` / `top_k` / `max_tokens`）。这是主力证据工具——以语义检索为主、附带图谱扩散（关键词通道默认关闭）。要精确找函数名、常量、接口路径或「列出全部出现位置」，用 `grep_repository`。
 2. `grep_repository` 处理「穷举所有出现位置」类问题（字面量 / 符号引用 / 跳转路径枚举）：精确全量、确定性结果，语义检索保证不了全量时必须切换到它。支持正则、大小写开关、`paths` / `include_globs` / `exclude_globs` 过滤、最多 50 行上下文与 `max_tokens` 预算。推荐两步法：先 `output_mode="files_only"` 看命中分布，再 `output_mode="content"` + `context_lines` 抠关键上下文（可省掉大量 `get_repository_file` 往返）。跨仓问题（「哪些仓库在用 X」）传 `repository_ids` 数组或 `all_repositories=true`，结果按仓库分组。
 3. `find_related_chunks` 从重要命中扩展：`chunk_id` / `file_path` / `symbol_name` 三选一。证据指向值得追踪的入口时使用。
 4. `reverse_lookup_requirements` ——证据→需求反查：已知代码位置（`repository_id` + `file_path`/`line` 或 `chunk_id`，可选 `branch`），反查它关联的需求（`related_work_items`）、文档（`related_documents`）与追溯路径（`paths`）。回答「这段代码是为哪个需求/方案改的」「改这里会影响哪些已交付需求」时用。

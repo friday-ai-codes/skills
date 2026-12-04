@@ -1,0 +1,14 @@
+{
+  "name": "friday-ai-codes",
+  "description": "Friday AI 官方插件市场",
+  "owner": {
+    "name": "friday-ai-codes"
+  },
+  "plugins": [
+    {
+      "name": "friday-ai",
+      "source": "./",
+      "description": "Friday AI：按分支召回项目上下文、跨仓检索、技术蓝图方案流程与需求到 MR 的自动化（8 个技能、2 个子代理、自动召回与写回 hooks、捆绑 Friday MCP server）。"
+    }
+  ]
+}
