@@ -50,6 +50,7 @@ ${pc.bold('选项（非交互安装）')}
   --project          装进当前项目（./.cursor/skills 等）
   --global, -g       装进用户全局目录（~/.cursor/skills 等，默认）
   --yes, -y          跳过向导：自动嗅探 agent，全局安装
+  --pack <name>      额外安装的技能包：delivery（编码执行、技术方案、飞书等），默认只装核心召回技能
   --no-bootstrap     不向各 agent 指令文件（CLAUDE.md / AGENTS.md / GEMINI.md / Cursor rule）注入 friday 引导
   --help, -h         显示本帮助
   --version, -v      显示版本
@@ -80,6 +81,7 @@ function parseArgs(argv) {
     global: false,
     yes: false,
     bootstrap: true,
+    packs: [],
     help: false,
     version: false,
   };
@@ -93,6 +95,8 @@ function parseArgs(argv) {
     else if (arg === '--global' || arg === '-g') out.global = true;
     else if (arg === '--yes' || arg === '-y') out.yes = true;
     else if (arg === '--no-bootstrap') out.bootstrap = false;
+    else if (arg === '--pack' && argv[i + 1]) out.packs.push(argv[++i]);
+    else if (arg.startsWith('--pack=')) out.packs.push(arg.slice('--pack='.length));
     else if (arg === '--codex-bootstrap') out.bootstrap = true; // 兼容旧参数（现已默认开启）
     else if (arg === '--help' || arg === '-h') out.help = true;
     else if (arg === '--version' || arg === '-v') out.version = true;
@@ -336,6 +340,12 @@ function runNonInteractive(options) {
 
 async function main() {
   const options = parseArgs(process.argv.slice(2));
+  if (options.packs.length) {
+    // 技能包选择经环境变量传给安装器（bundledSkills / bundledSubagents 默认读取）
+    process.env.FRIDAY_SKILLS_PACKS = [process.env.FRIDAY_SKILLS_PACKS, ...options.packs]
+      .filter(Boolean)
+      .join(',');
+  }
 
   if (options.help || options.command === 'help') {
     usage();

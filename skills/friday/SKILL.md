@@ -10,7 +10,7 @@ Friday AI 把需求变成可追溯的合并请求（MR/PR）：仓库发现、Gr
 本技能有两种用法：
 
 1. **路由模式**：按下面的技能路由表找到对应技能，读它，照做。
-2. **直通模式**：用户直接把一个需求丢给 `/friday`（"帮我把 X 做了"），你来判定它属于哪条流水线——问本地分支的项目进度/继续开发走 `friday-dev`，给了 feature list / PRD 只要落点矩阵走 `friday-routing`，给了成批功能点要完整技术方案走 `friday-solution`，涉及飞书工作项走 `friday-feishu`，纯仓库需求走 `friday-code`，查历史走 `friday-memory`——然后读对应技能一条龙跑完。
+2. **直通模式**：用户直接把一个需求丢给 `/friday`（"帮我把 X 做了"），你来判定它属于哪条流水线——问本地分支的项目进度/继续开发走 `friday-dev`，给了 feature list / PRD 只要落点矩阵走 `friday-routing`，给了成批功能点要完整技术方案走 `friday-solution`，涉及飞书工作项走 `friday-feishu`，查别的仓库的代码走 `friday-recall`，要改代码出 MR 走 `friday-code`，查历史走 `friday-memory`——然后读对应技能一条龙跑完。
 
 ## 决策门（动手前先过这几问）
 
@@ -34,8 +34,8 @@ Friday AI 把需求变成可追溯的合并请求（MR/PR）：仓库发现、Gr
 
 只要任务跨到"另一侧仓库"，就主动用 `friday`，不要等用户点名：
 
-- 前端拿到一个接口（请求 URL / 接口路径 / 调用代码），要看**后端实现** → 后端通常是另一个仓库，本地够不着 → 走 `friday-code`：用接口路径/URL 做 `route_repositories` 定位后端仓库，再 `search_rag_chunks` / `grep_repository` 找路由处理函数与实现。
-- 后端改了或定义了一个接口，要看**前端哪里调用** → 前端是另一个仓库 → 走 `friday-code`：路由到前端仓库，用 URL 字面量 `grep_repository`（`output_mode="files_only"` 先看分布，再 `content` 抠上下文）枚举所有调用点与影响面。
+- 前端拿到一个接口（请求 URL / 接口路径 / 调用代码），要看**后端实现、请求和响应字段** → 走 `friday-recall`：直接 `describe_api(接口路径)`，一次拿到后端仓、路由、实现和字段。
+- 后端改了或定义了一个接口，要看**前端哪里调用** → 走 `friday-recall`：`find_code(query=接口路径, scope="all")` 精确列出所有调用点。
 - 代码检索命中接口调用 / 路由注册 / 请求封装（如 `fetch`/`axios`/`request`、路由表、`@app.route`/`@RequestMapping`/`router.xxx`、URL 常量）且指向跨仓的另一侧 → 主动用 `friday` 把链路补全。
 
 判据：本地能 Grep 到的是**这一侧**；接口的**另一侧**（实现或调用方）几乎总在别的仓库 → 那一侧用 Friday。
@@ -65,7 +65,8 @@ npx -y @friday-ai-codes/mcp@0.7.0 setup
 | 本地分支上的项目上下文：开发进度、继续开发、现有问题、PRD/feature list/技术方案召回、代码反查需求、编码开工先召回 | `friday-dev` |
 | feature list / PRD → 仓库路由与落点判定矩阵（目标仓库·落点文件·新增/改造·证据·置信度） | `friday-routing` |
 | 由 feature list 生成技术方案：判定功能点新增/改造、确认关联仓库、出分仓+整体方案（含落点与伪代码） | `friday-solution` |
-| 对远端仓库做任何事：找仓库、分析架构/风险、生成编码计划、执行并建 MR，或一条龙全自动 | `friday-code` |
+| 查别的仓库的代码：接口契约、日志定位、业务功能在哪、字面量在哪些仓、某段代码的上下游 | `friday-recall` |
+| 对远端仓库生成编码计划、执行并建 MR（交付包） | `friday-code` |
 | 飞书项目工作项：读上下文、生成技术方案、多仓执行、结果回写，或一条龙全自动 | `friday-feishu` |
 | Friday 的记忆：记录/检索 LearningCase 经验，检索历史交付（相似需求、版本时间线、需求→方案→MR 关联链） | `friday-memory` |
 | 安装、配置、连接、修复 Friday 访问 | 本技能「环境未就绪」一节 |
