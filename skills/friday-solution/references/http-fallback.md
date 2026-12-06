@@ -189,7 +189,7 @@ curl -sS -X POST "${FRIDAY_BASE_URL}/api/mcp/tools/get_feature_tech_plan/" \
 
 | error_code | HTTP | 含义与处理 |
 | --- | --- | --- |
-| `authentication_failed` | 401 | Access Token 无效，引导运行 `npx -y @friday-ai-codes/mcp@0.7.0 setup` |
+| `authentication_failed` | 401 | Access Token 无效，引导运行 `npx -y @friday-ai-codes/mcp@0.8.0 setup` |
 | `blueprint_thread_answer_required` | 400 | 蓝图会话不受理 `confirm_feature_tech_plan`，改走蓝图作答与仓库确认门 |
 | `invalid_params` | 400 | 三个取数源一个都没给，或参数格式错 |
 | `branch_not_bound` | 400 | 分支未绑定项目，引导用户在项目工作台「关联分支」绑定 |

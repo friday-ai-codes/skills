@@ -51,10 +51,12 @@ Friday AI 把需求变成可追溯的合并请求（MR/PR）：仓库发现、Gr
 引导用户在终端运行一条命令（交互式中文向导：配置凭证 → 注册 MCP → 连通性测速 → 能力演示）：
 
 ```bash
-npx -y @friday-ai-codes/mcp@0.7.0 setup
+npx -y @friday-ai-codes/mcp@0.8.0 setup
 ```
 
-没有 Access Token 时告诉用户：打开 Friday Web 控制台 →「个人资料 → 访问令牌」→ 创建令牌，明文只显示一次。配置完成后需重启 agent 会话，`friday` 工具才会出现。诊断已有配置用 `npx -y @friday-ai-codes/mcp@0.7.0 doctor`。
+MCP 0.8.0 起按工具集暴露工具，默认开 `recall,project`（代码召回 + 项目上下文），交付工具（编码计划、执行、MR、飞书、技术蓝图）默认不开。用 `friday-code` / `friday-feishu` / `friday-solution` / `friday-routing` / `friday-blueprint-stages` 时看不到相应工具，或调用返回 `tool_not_enabled`：让用户把 agent 配置里 friday 的启动参数改成 `--toolsets all`（或设环境变量 `FRIDAY_MCP_TOOLSETS=all`），再重启会话。
+
+没有 Access Token 时告诉用户：打开 Friday Web 控制台 →「个人资料 → 访问令牌」→ 创建令牌，明文只显示一次。配置完成后需重启 agent 会话，`friday` 工具才会出现。诊断已有配置用 `npx -y @friday-ai-codes/mcp@0.8.0 doctor`。
 
 任何输出里都不得回显 Friday Access Token。
 

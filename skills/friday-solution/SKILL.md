@@ -9,7 +9,7 @@ description: "由 feature list 生成技术方案（技术蓝图）：判定每�
 
 ## 前置门槛
 
-看不到 `friday` MCP 工具，或调用返回 401，引导用户运行 `npx -y @friday-ai-codes/mcp@0.7.0 setup`（见 `friday` 技能「环境未就绪」一节）。MCP 客户端会把 401 和 403 都报成 `mcp_authentication_failed`，用错误结果 `_meta['friday/error'].http_status` 区分：401 是令牌失效，引导重跑 setup；403 多半是项目权限（不是项目成员、服务账号令牌调了写入工具），如实告诉用户，不要让用户重建令牌。保留首个响应的 `run_id`。
+看不到 `friday` MCP 工具，或调用返回 401，引导用户运行 `npx -y @friday-ai-codes/mcp@0.8.0 setup`（见 `friday` 技能「环境未就绪」一节）。MCP 客户端会把 401 和 403 都报成 `mcp_authentication_failed`，用错误结果 `_meta['friday/error'].http_status` 区分：401 是令牌失效，引导重跑 setup；403 多半是项目权限（不是项目成员、服务账号令牌调了写入工具），如实告诉用户，不要让用户重建令牌。保留首个响应的 `run_id`。
 
 本技能依赖蓝图工具（`get_blueprint_status`、仓库确认门三件套、finding 处置、`approve_technical_blueprint`）。运行时里没有这些工具，说明 MCP 版本过旧：告诉用户升级 MCP 并停止，**不要**退回旧的三段式链路绕过人审。
 

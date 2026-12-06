@@ -4,7 +4,7 @@
  * Friday Skills 安装器 —— 自带安装能力，不依赖第三方 skills CLI。
  *
  * - 交互模式（TTY 默认）：中文向导，嗅探本机 agent，选 scope 选目标，
- *   装完接力 Friday MCP 配置（spawn `npx -y @friday-ai-codes/mcp@0.7.0 setup`）。
+ *   装完接力 Friday MCP 配置（spawn `npx -y @friday-ai-codes/mcp@0.8.0 setup`）。
  * - 非交互模式（带定向参数 / 非 TTY / CI）：--agent / --all-agents /
  *   --project / -g / -y，安装后打印下一步命令。
  */
@@ -25,6 +25,7 @@ import {
   installSkillsForAgent,
   installSubagentsForAgent,
   mcpConfigured,
+  selectedPacks,
 } from '../lib/installer.mjs';
 import { MCP_PACKAGE_SPEC } from '../lib/mcp-package.mjs';
 import { banner, pc } from '../lib/ui.mjs';
@@ -250,6 +251,8 @@ async function runWizard() {
   }
   for (const extra of extras) p.log.info(extra);
 
+  if (deliveryPackSelected()) p.log.warn(DELIVERY_TOOLSET_HINT);
+
   // 5) 接力 Friday MCP 配置
   if (mcpConfigured()) {
     p.log.success('Friday 连接已配置（~/.friday/config.json）。');
@@ -277,6 +280,16 @@ async function runWizard() {
   }
   p.outro(`MCP 配置未完成，可稍后重试：${pc.cyan(`npx -y ${MCP_PACKAGE_SPEC} setup`)}`);
   return result.status ?? 1;
+}
+
+// 交付技能依赖 MCP 的 delivery 工具集，而 MCP 默认只开 recall,project
+const DELIVERY_TOOLSET_HINT =
+  '已安装交付类技能：它们要用 Friday MCP 的交付工具（编码计划、执行、MR、飞书、技术蓝图），'
+  + 'MCP 默认不开启。请把 agent 配置里 friday 的启动参数 `--toolsets recall,project` 改成 `--toolsets all`'
+  + '（或设环境变量 FRIDAY_MCP_TOOLSETS=all），然后重启 agent 会话。';
+
+function deliveryPackSelected() {
+  return selectedPacks().has('delivery');
 }
 
 function cancel() {
@@ -323,6 +336,7 @@ function runNonInteractive(options) {
     console.log(`    ${result.installed.map((name) => pc.cyan(`/${name}`)).join('  ')}`);
   }
   for (const extra of extras) console.log(`${pc.blue('ℹ')} ${extra}`);
+  if (deliveryPackSelected()) console.log(`${pc.yellow('!')} ${DELIVERY_TOOLSET_HINT}`);
 
   console.log('');
   if (mcpConfigured()) {
