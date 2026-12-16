@@ -14,18 +14,18 @@ Friday MCP 客户端读取环境变量 **`FRIDAY_BASE_URL`** 与 **`FRIDAY_ACCES
 - **单空间工作流 Agent 接口令牌（`kind="api"`，推荐）**：服务端仅放行 21 个 `sop_*` 工具与清单接口，启动参数请传 `serve --toolsets sop`（或设环境变量 `FRIDAY_MCP_TOOLSETS=sop`）。
 - **个人全局令牌（`kind="personal"`）**：如需同时使用代码召回与工作流编排，启动参数传 `serve --toolsets recall,project,sop`（或 `--toolsets all`）。
 
-> **版本要求**：本技能要求 **`@friday-ai-codes/mcp@0.9.0` 及以上版本**（`0.8.0` 及更早版本不包含新增的 12 个可编程工作流工具与 `sop` 独立工具集）。
+> **版本要求**：本技能要求 **`@friday-ai-codes/mcp@0.9.1` 及以上版本**（`0.8.0` 及更早版本不包含新增的 12 个可编程工作流工具与 `sop` 独立工具集）。
 
 ### 方式 A：标准 npm 接入（推荐）
 
-在 Agent 的 MCP 配置中注册 `@friday-ai-codes/mcp@0.9.0` 并显式开启 `sop` 工具集：
+在 Agent 的 MCP 配置中注册 `@friday-ai-codes/mcp@0.9.1` 并显式开启 `sop` 工具集：
 
 ```json
 {
   "mcpServers": {
     "friday": {
       "command": "npx",
-      "args": ["-y", "@friday-ai-codes/mcp@0.9.0", "serve", "--toolsets", "sop"],
+      "args": ["-y", "@friday-ai-codes/mcp@0.9.1", "serve", "--toolsets", "sop"],
       "env": {
         "FRIDAY_BASE_URL": "https://friday.example.com",
         "FRIDAY_ACCESS_TOKEN": "<单空间访问令牌 friday_pat_...>"
@@ -45,7 +45,7 @@ Friday MCP 客户端读取环境变量 **`FRIDAY_BASE_URL`** 与 **`FRIDAY_ACCES
 FRIDAY_BASE_URL="https://friday.example.com" \
 FRIDAY_ACCESS_TOKEN="<friday_pat_...>" \
 FRIDAY_MCP_TOOLSETS="sop" \
-npx -y @friday-ai-codes/mcp@0.9.0 doctor
+npx -y @friday-ai-codes/mcp@0.9.1 doctor
 ```
 
 当输出 `doctor=exact`（或 `doctor=additive`）且 `toolsets=sop` 时，21 个 SOP 工具即可被完整发现与调用。
@@ -133,3 +133,11 @@ Friday SOP 采用**正交能力（Capability）权限模型**（不存在 `autho
 
 - 若当前令牌仅具备 `workflow_developer`（无 `publish` 权限）：向用户汇报草稿版本号（`draft_version`）、规范化内容哈希（`content_hash`）、与上一正式版的变更摘要（`diff_vs_published`）以及试运行通过的 `sop_run_id`，请用户在 Web 工作台一键发布或授予发布确认。
 - 若当前令牌已被显式授予 `publish` 权限且用户已授权发布：必须传入 `sop_validate` 返回的精确 `draft_version` 与 `expected_content_hash` 调用 `sop_publish`（防止盲发并发修改过的草稿）。
+
+### 第 8 步（可选）：运行期现场热修、延时与受控放行（`sop_control`）
+
+对已停在失败或等待态的运行，可通过 `sop_control` 执行受控治理：
+
+- **现场局部热修**（`action="patch_node"`，需 `author` 权限）：对非 `running` 态节点（支持子流程路径如 `node_path="stage1/verify"`）叠加脚本/Prompt/模型/超时覆盖补丁（`patch={"config":{"script":"..."}}`，可选 `retry_after=true` 立即重试），不篡改原修订与基线哈希；验证通过后可用 `action="sync_patch_to_draft"` 安全合回对应定义草稿（若他人已并发改动草稿会返回 `409 draft_node_conflict` 保护）；对含热修补丁的运行执行 `action="refresh"` 时须显式传 `override_policy="reapply"` 或 `"drop"`。
+- **延长节点时限**（`action="extend_deadline"`）：传入 `node_key`、`extra_seconds`（60～86400 秒）与 `reason`，为正在运行或等待审批的节点延长截止时间。
+- **受控放行**（`action="force_pass"`）：正式运行仅限具备 `execute + approve` 且为空间管理员的操作人，必填至少 4 字审计理由 `reason`（若有条件路由出边须传匹配的 `routes`），将失败或卡住的节点标记为人工受控放行并继续推进下游。

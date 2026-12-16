@@ -4,7 +4,7 @@
  * Friday Skills 安装器 —— 自带安装能力，不依赖第三方 skills CLI。
  *
  * - 交互模式（TTY 默认）：中文向导，嗅探本机 agent，选 scope 选目标，
- *   装完接力 Friday MCP 配置（spawn `npx -y @friday-ai-codes/mcp@0.9.0 setup`）。
+ *   装完接力 Friday MCP 配置（spawn `npx -y @friday-ai-codes/mcp@0.9.1 setup`）。
  * - 非交互模式（带定向参数 / 非 TTY / CI）：--agent / --all-agents /
  *   --project / -g / -y，安装后打印下一步命令。
  */
