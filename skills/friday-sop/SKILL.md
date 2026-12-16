@@ -14,20 +14,20 @@ Friday MCP 客户端读取环境变量 **`FRIDAY_BASE_URL`** 与 **`FRIDAY_ACCES
 - **单空间工作流 Agent 接口令牌（`kind="api"`，推荐）**：服务端仅放行 21 个 `sop_*` 工具与清单接口，启动参数请传 `serve --toolsets sop`（或设环境变量 `FRIDAY_MCP_TOOLSETS=sop`）。
 - **个人全局令牌（`kind="personal"`）**：如需同时使用代码召回与工作流编排，启动参数传 `serve --toolsets recall,project,sop`（或 `--toolsets all`）。
 
-> **版本兼容说明（重要）**：npm 仓库当前已发布的 `0.8.0` 版本尚未包含新增的可编程工作流工具（`sop_catalog`、`sop_assets`、`sop_save_draft`、`sop_validate`、`sop_draft_run`、`sop_artifacts` 等）及 `sop` 独立工具集。在下一版 npm 包正式发布前，请使用与当前 Friday Server 同版本构建的本地客户端（`mcp/dist/cli.js`）或 `npm pack` 产出的本地 `.tgz` 包接入：
+> **版本要求**：本技能要求 **`@friday-ai-codes/mcp@0.9.0` 及以上版本**（`0.8.0` 及更早版本不包含新增的 12 个可编程工作流工具与 `sop` 独立工具集）。
 
-### 方式 A：使用本地构建产物（新版 npm 发布前推荐）
+### 方式 A：标准 npm 接入（推荐）
 
-先在仓库 `mcp/` 目录执行 `pnpm install --frozen-lockfile && pnpm build`，随后在 Agent 的 MCP 配置中指向 `dist/cli.js`：
+在 Agent 的 MCP 配置中注册 `@friday-ai-codes/mcp@0.9.0` 并显式开启 `sop` 工具集：
 
 ```json
 {
   "mcpServers": {
     "friday": {
-      "command": "node",
-      "args": ["/path/to/friday-ai/mcp/dist/cli.js", "serve", "--toolsets", "sop"],
+      "command": "npx",
+      "args": ["-y", "@friday-ai-codes/mcp@0.9.0", "serve", "--toolsets", "sop"],
       "env": {
-        "FRIDAY_BASE_URL": "http://127.0.0.1:10241",
+        "FRIDAY_BASE_URL": "https://friday.example.com",
         "FRIDAY_ACCESS_TOKEN": "<单空间访问令牌 friday_pat_...>"
       }
     }
@@ -35,15 +35,17 @@ Friday MCP 客户端读取环境变量 **`FRIDAY_BASE_URL`** 与 **`FRIDAY_ACCES
 }
 ```
 
-（若已通过 `cd mcp && npm pack` 打出本地包，也可使用 `"command": "npx", "args": ["-y", "/path/to/friday-ai-codes-mcp-0.8.0.tgz", "serve", "--toolsets", "sop"]`。）
+### 方式 B：内网离线或源码构建接入
+
+若内网环境无法访问 npm 源，可在仓库 `mcp/` 目录执行 `pnpm install --frozen-lockfile && pnpm build`，并将 `command` / `args` 指向本地 `dist/cli.js`（`"command": "node", "args": ["/path/to/friday-ai/mcp/dist/cli.js", "serve", "--toolsets", "sop"]`）。
 
 连通性与契约对齐自检：
 
 ```bash
-FRIDAY_BASE_URL="http://127.0.0.1:10241" \
+FRIDAY_BASE_URL="https://friday.example.com" \
 FRIDAY_ACCESS_TOKEN="<friday_pat_...>" \
 FRIDAY_MCP_TOOLSETS="sop" \
-node /path/to/friday-ai/mcp/dist/cli.js doctor
+npx -y @friday-ai-codes/mcp@0.9.0 doctor
 ```
 
 当输出 `doctor=exact`（或 `doctor=additive`）且 `toolsets=sop` 时，21 个 SOP 工具即可被完整发现与调用。

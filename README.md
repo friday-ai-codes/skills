@@ -9,7 +9,7 @@ npm 包：[`@friday-ai-codes/skills`](https://www.npmjs.com/package/@friday-ai-c
 - **好记**：10 个 skill，全部 `friday` 开头、一个词收尾，按用户意图划分职责。
 - **分包安装**：默认只装核心包（`friday` / `friday-recall` / `friday-dev` / `friday-memory` + `friday-research` 子代理），覆盖跨仓代码召回和本地分支项目上下文；可编程工作流技能用 `--pack sop` 追加（`friday-sop`）；交付类全套技能（编码执行、路由矩阵、技术方案、飞书、方案环节、`friday-sop` + `friday-plan` 子代理）用 `--pack delivery` 追加。
 - **中文优先**：skill 正文与描述全部 zh-CN，名字保留英文 slug。
-- **MCP 优先**：细粒度能力（95 个工具，配套 `@friday-ai-codes/mcp@0.8.0`；MCP 默认开启 `recall,project` 工具集，工作流用 `--toolsets sop`）全部由 [`@friday-ai-codes/mcp`](https://github.com/friday-ai-codes/mcp) stdio server 提供；skill 负责编排、护栏与轨迹纪律，HTTP 直调仅作兜底。
+- **MCP 优先**：细粒度能力（95 个工具，配套 `@friday-ai-codes/mcp@0.9.0`；MCP 默认开启 `recall,project` 工具集，工作流用 `--toolsets sop`）全部由 [`@friday-ai-codes/mcp`](https://github.com/friday-ai-codes/mcp) stdio server 提供；skill 负责编排、护栏与轨迹纪律，HTTP 直调仅作兜底。
 - **配置下沉 CLI**：安装、配置、连接、修复全部由 CLI 完成（`mcp setup` 交互式向导），不再需要 setup 技能。
 
 ## Skills（10 个）
@@ -52,7 +52,7 @@ Claude Code 插件形态经 `.claude-plugin/plugin.json` 的 `"agents"` 字段�
 ### 第一步 — 配置 Friday 连接
 
 ```bash
-npx -y @friday-ai-codes/mcp@0.8.0 setup
+npx -y @friday-ai-codes/mcp@0.9.0 setup
 ```
 
 交互式中文向导：凭证问答 → 注册进本机 agent → 连通性测速（ms 高亮）→ 能力演示。访问令牌在 Friday Web 控制台「个人资料 → 访问令牌」创建（明文只显示一次）。
@@ -83,7 +83,7 @@ npx @friday-ai-codes/skills list                                # 列出打包�
 
 1. **SessionStart hook**：每个会话自动注入 `friday` 入口技能；
 2. **UserPromptSubmit / Stop hooks**：每条消息前按当前 git 分支自动召回 Friday 项目上下文（feature list / 需求 / 记忆）注入对话，轮次结束把改动摘要静默沉淀回项目记忆——「我们开发到哪一步了」「继续开发」开箱即答；(session, branch) 级缓存防重复注入，`FRIDAY_HOOKS_DISABLED=1` / `FRIDAY_STOP_WRITEBACK=0` 可关闭；
-3. **捆绑 MCP server 声明**（装插件即注册 `friday` MCP server，插件带全部 9 个技能，所以以 `--toolsets all` 启动）。
+3. **捆绑 MCP server 声明**（装插件即注册 `friday` MCP server，插件带全部 10 个技能，所以以 `--toolsets all` 启动）。
 
 ```bash
 claude plugin marketplace add friday-ai-codes/skills
@@ -117,7 +117,7 @@ npx skills add friday-ai-codes/skills --skill '*' -g -y
 ## 本地验证
 
 ```bash
-node bin/friday-ai-skills.mjs list        # 默认列出核心包 4 个技能 + friday-research；FRIDAY_SKILLS_PACKS=delivery 时 9 个技能 + 2 个 subagent
+node bin/friday-ai-skills.mjs list        # 默认列出核心包 4 个技能 + friday-research；FRIDAY_SKILLS_PACKS=delivery 时 10 个技能 + 2 个 subagent
 npm run pack:dry-run                       # 检查 npm tarball 内容（应含 agents/）
 bash hooks/session-start | head -1         # 合法 JSON 上下文注入
 ```
