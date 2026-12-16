@@ -6,13 +6,13 @@ npm 包：[`@friday-ai-codes/skills`](https://www.npmjs.com/package/@friday-ai-c
 
 ## 设计
 
-- **好记**：9 个 skill，全部 `friday` 开头、一个词收尾，按用户意图划分职责。
-- **分包安装**：默认只装核心包（`friday` / `friday-recall` / `friday-dev` / `friday-memory` + `friday-research` 子代理），覆盖跨仓代码召回和本地分支项目上下文；交付类技能（编码执行、路由矩阵、技术方案、飞书、方案环节 + `friday-plan` 子代理）用 `--pack delivery` 追加。
+- **好记**：10 个 skill，全部 `friday` 开头、一个词收尾，按用户意图划分职责。
+- **分包安装**：默认只装核心包（`friday` / `friday-recall` / `friday-dev` / `friday-memory` + `friday-research` 子代理），覆盖跨仓代码召回和本地分支项目上下文；可编程工作流技能用 `--pack sop` 追加（`friday-sop`）；交付类全套技能（编码执行、路由矩阵、技术方案、飞书、方案环节、`friday-sop` + `friday-plan` 子代理）用 `--pack delivery` 追加。
 - **中文优先**：skill 正文与描述全部 zh-CN，名字保留英文 slug。
-- **MCP 优先**：细粒度能力（74 个工具，配套 `@friday-ai-codes/mcp@0.8.0`；MCP 默认开启 `recall,project` 工具集，正好对应核心包）全部由 [`@friday-ai-codes/mcp`](https://github.com/friday-ai-codes/mcp) stdio server 提供；skill 负责编排、护栏与轨迹纪律，HTTP 直调仅作兜底。
+- **MCP 优先**：细粒度能力（95 个工具，配套 `@friday-ai-codes/mcp@0.8.0`；MCP 默认开启 `recall,project` 工具集，工作流用 `--toolsets sop`）全部由 [`@friday-ai-codes/mcp`](https://github.com/friday-ai-codes/mcp) stdio server 提供；skill 负责编排、护栏与轨迹纪律，HTTP 直调仅作兜底。
 - **配置下沉 CLI**：安装、配置、连接、修复全部由 CLI 完成（`mcp setup` 交互式向导），不再需要 setup 技能。
 
-## Skills（9 个）
+## Skills（10 个）
 
 | Skill | 包 | 用途 |
 | --- | --- | --- |
@@ -25,6 +25,7 @@ npm 包：[`@friday-ai-codes/skills`](https://www.npmjs.com/package/@friday-ai-c
 | `friday-feishu` | 交付 | 飞书工作项闭环：读上下文 → 技术方案 → 多仓执行 → 结果回写，可分阶段也可一条龙 |
 | `friday-memory` | 核心 | Friday 的记忆层：LearningCase 经验记录/检索 + 交付知识检索（相似需求、版本时间线、关联链、as_of） |
 | `friday-blueprint-stages` | 交付 | 技术方案编排环节单跑：需求规格 / 三分量仓库路由 / 沙箱仓库调研三个环节可基于上游产物单独触发（dry-run 提案），仓库集写回项目关联必须经用户显式裁决 |
+| `friday-sop` | SOP / 交付 | Friday 可编程工作流（SOP）闭环开发：发现节点契约与空间资产、局部编排草稿、静态校验与体检、草稿隔离试运行、排查运行日志与脱敏产物、按显式授权发布 |
 
 ## Subagents（2 个）
 
@@ -71,7 +72,8 @@ npx @friday-ai-codes/skills install -y                          # 嗅探到的�
 npx @friday-ai-codes/skills install --project --agent cursor    # 当前项目，仅 Cursor
 npx @friday-ai-codes/skills install --agent claude-code -g      # 全局，仅 Claude Code
 npx @friday-ai-codes/skills install -y --no-bootstrap           # 只装技能，不注入指令文件
-npx @friday-ai-codes/skills install -y --pack delivery          # 追加交付类技能（MCP 需改成 --toolsets all）
+npx @friday-ai-codes/skills install -y --pack sop               # 追加可编程 SOP 工作流技能（单空间令牌配 --toolsets sop）
+npx @friday-ai-codes/skills install -y --pack delivery          # 追加交付与 SOP 全套技能（MCP 需改成 --toolsets all）
 npx @friday-ai-codes/skills list                                # 列出打包技能
 ```
 

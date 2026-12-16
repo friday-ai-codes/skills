@@ -10,7 +10,7 @@ Friday AI 把需求变成可追溯的合并请求（MR/PR）：仓库发现、Gr
 本技能有两种用法：
 
 1. **路由模式**：按下面的技能路由表找到对应技能，读它，照做。
-2. **直通模式**：用户直接把一个需求丢给 `/friday`（"帮我把 X 做了"），你来判定它属于哪条流水线——问本地分支的项目进度/继续开发走 `friday-dev`，给了 feature list / PRD 只要落点矩阵走 `friday-routing`，给了成批功能点要完整技术方案走 `friday-solution`，涉及飞书工作项走 `friday-feishu`，查别的仓库的代码走 `friday-recall`，要改代码出 MR 走 `friday-code`，查历史走 `friday-memory`——然后读对应技能一条龙跑完。
+2. **直通模式**：用户直接把一个需求丢给 `/friday`（"帮我把 X 做了"），你来判定它属于哪条流水线——问本地分支的项目进度/继续开发走 `friday-dev`，给了 feature list / PRD 只要落点矩阵走 `friday-routing`，给了成批功能点要完整技术方案走 `friday-solution`，涉及飞书工作项走 `friday-feishu`，涉及创建/修改/调试/试跑/发布 Friday 工作流（SOP）走 `friday-sop`，查别的仓库的代码走 `friday-recall`，要改代码出 MR 走 `friday-code`，查历史走 `friday-memory`——然后读对应技能一条龙跑完。
 
 ## 决策门（动手前先过这几问）
 
@@ -25,6 +25,7 @@ Friday AI 把需求变成可追溯的合并请求（MR/PR）：仓库发现、Gr
 4.4. **用户给了 feature list / PRD，只想知道这批功能点该落到哪些仓库、仓库里的哪个位置、是新增还是改造？** → 命中 Friday，走 `friday-routing`（出路由与落点判定矩阵）。与 4.5 的区别：要**矩阵**（落点判定这一半）走 routing，要**完整方案**（含分仓方案与伪代码）走 solution。
 4.5. **用户给了一批功能点（feature list / 需求清单）要技术方案，或明确说要「创建 / 生成技术方案」？** → 命中 Friday，走 `friday-solution`。
 5. **需要跨多仓检索或历史交付**（哪些仓库用了 X、相似需求、版本时间线、需求→方案→MR 链）→ 命中 Friday。
+6. **创建、修改、静态校验、草稿隔离试运行、排查运行日志/产物或发布 Friday 工作流（SOP）** → 命中 Friday，走 `friday-sop`。
 
 全不命中时，本地处理，并在回复里用一句话显式说明"本任务在本地工作区可直接完成，未走 Friday"——把"沉默跳过"变成"显式决策"。
 
@@ -54,7 +55,7 @@ Friday AI 把需求变成可追溯的合并请求（MR/PR）：仓库发现、Gr
 npx -y @friday-ai-codes/mcp@0.8.0 setup
 ```
 
-MCP 0.8.0 起按工具集暴露工具，默认开 `recall,project`（代码召回 + 项目上下文），交付工具（编码计划、执行、MR、飞书、技术蓝图）默认不开。用 `friday-code` / `friday-feishu` / `friday-solution` / `friday-routing` / `friday-blueprint-stages` 时看不到相应工具，或调用返回 `tool_not_enabled`：让用户把 agent 配置里 friday 的启动参数改成 `--toolsets all`（或设环境变量 `FRIDAY_MCP_TOOLSETS=all`），再重启会话。
+MCP 0.8.0 起按工具集暴露工具，默认开 `recall,project`（代码召回 + 项目上下文），SOP 工作流工具（`sop`）与交付工具（`delivery`）默认不开。用 `friday-sop` 时若使用单空间接口令牌请传 `--toolsets sop`（个人令牌传 `--toolsets recall,project,sop`）；用 `friday-code` / `friday-feishu` / `friday-solution` / `friday-routing` / `friday-blueprint-stages` 时看不到相应工具或调用返回 `tool_not_enabled`：让用户把 agent 配置里 friday 的启动参数改成 `--toolsets all`（或设环境变量 `FRIDAY_MCP_TOOLSETS=all`），再重启会话。
 
 没有 Access Token 时告诉用户：打开 Friday Web 控制台 →「个人资料 → 访问令牌」→ 创建令牌，明文只显示一次。配置完成后需重启 agent 会话，`friday` 工具才会出现。诊断已有配置用 `npx -y @friday-ai-codes/mcp@0.8.0 doctor`。
 
@@ -70,6 +71,7 @@ MCP 0.8.0 起按工具集暴露工具，默认开 `recall,project`（代码召�
 | 查别的仓库的代码：接口契约、日志定位、业务功能在哪、字面量在哪些仓、某段代码的上下游 | `friday-recall` |
 | 对远端仓库生成编码计划、执行并建 MR（交付包） | `friday-code` |
 | 飞书项目工作项：读上下文、生成技术方案、多仓执行、结果回写，或一条龙全自动 | `friday-feishu` |
+| Friday 工作流（SOP）：发现契约与空间资产、编排与局部修改草稿、静态校验与体检、草稿隔离试运行、排查日志与脱敏产物、按授权发布 | `friday-sop` |
 | Friday 的记忆：记录/检索 LearningCase 经验，检索历史交付（相似需求、版本时间线、需求→方案→MR 关联链） | `friday-memory` |
 | 安装、配置、连接、修复 Friday 访问 | 本技能「环境未就绪」一节 |
 

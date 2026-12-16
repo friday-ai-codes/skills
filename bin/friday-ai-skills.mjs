@@ -51,7 +51,7 @@ ${pc.bold('选项（非交互安装）')}
   --project          装进当前项目（./.cursor/skills 等）
   --global, -g       装进用户全局目录（~/.cursor/skills 等，默认）
   --yes, -y          跳过向导：自动嗅探 agent，全局安装
-  --pack <name>      额外安装的技能包：delivery（编码执行、技术方案、飞书等），默认只装核心召回技能
+  --pack <name>      额外安装的技能包：sop（可编程 SOP 工作流编排与试运行）或 delivery（编码执行、技术方案、飞书及 SOP 全套），默认只装核心召回技能
   --no-bootstrap     不向各 agent 指令文件（CLAUDE.md / AGENTS.md / GEMINI.md / Cursor rule）注入 friday 引导
   --help, -h         显示本帮助
   --version, -v      显示版本
@@ -252,6 +252,7 @@ async function runWizard() {
   for (const extra of extras) p.log.info(extra);
 
   if (deliveryPackSelected()) p.log.warn(DELIVERY_TOOLSET_HINT);
+  else if (sopPackSelected()) p.log.warn(SOP_TOOLSET_HINT);
 
   // 5) 接力 Friday MCP 配置
   if (mcpConfigured()) {
@@ -282,14 +283,22 @@ async function runWizard() {
   return result.status ?? 1;
 }
 
-// 交付技能依赖 MCP 的 delivery 工具集，而 MCP 默认只开 recall,project
+// 交付技能依赖 MCP 的 delivery 工具集，SOP 技能依赖 sop 工具集，而 MCP 默认只开 recall,project
 const DELIVERY_TOOLSET_HINT =
-  '已安装交付类技能：它们要用 Friday MCP 的交付工具（编码计划、执行、MR、飞书、技术蓝图），'
+  '已安装交付类技能：它们要用 Friday MCP 的交付与 SOP 工具，'
   + 'MCP 默认不开启。请把 agent 配置里 friday 的启动参数 `--toolsets recall,project` 改成 `--toolsets all`'
   + '（或设环境变量 FRIDAY_MCP_TOOLSETS=all），然后重启 agent 会话。';
 
+const SOP_TOOLSET_HINT =
+  '已安装 friday-sop 技能：请将 Friday MCP 启动参数设为 `--toolsets sop`（单空间工作流接口令牌）'
+  + '或 `--toolsets recall,project,sop`（个人全局令牌），并确保配置 FRIDAY_BASE_URL 与 FRIDAY_ACCESS_TOKEN。';
+
 function deliveryPackSelected() {
   return selectedPacks().has('delivery');
+}
+
+function sopPackSelected() {
+  return selectedPacks().has('sop');
 }
 
 function cancel() {
@@ -337,6 +346,7 @@ function runNonInteractive(options) {
   }
   for (const extra of extras) console.log(`${pc.blue('ℹ')} ${extra}`);
   if (deliveryPackSelected()) console.log(`${pc.yellow('!')} ${DELIVERY_TOOLSET_HINT}`);
+  else if (sopPackSelected()) console.log(`${pc.yellow('!')} ${SOP_TOOLSET_HINT}`);
 
   console.log('');
   if (mcpConfigured()) {
