@@ -14,18 +14,18 @@ Friday MCP 客户端读取环境变量 **`FRIDAY_BASE_URL`** 与 **`FRIDAY_ACCES
 - **单空间工作流 Agent 接口令牌（`kind="api"`，推荐）**：服务端仅放行 21 个 `sop_*` 工具与清单接口，启动参数请传 `serve --toolsets sop`（或设环境变量 `FRIDAY_MCP_TOOLSETS=sop`）。
 - **个人全局令牌（`kind="personal"`）**：如需同时使用代码召回与工作流编排，启动参数传 `serve --toolsets recall,project,sop`（或 `--toolsets all`）。
 
-> **版本要求**：本技能要求 **`@friday-ai-codes/mcp@0.9.1` 及以上版本**（`0.8.0` 及更早版本不包含新增的 12 个可编程工作流工具与 `sop` 独立工具集）。
+> **版本要求**：本技能要求 **`@friday-ai-codes/mcp@0.9.2` 及以上版本**（`0.8.0` 及更早版本不包含新增的 12 个可编程工作流工具与 `sop` 独立工具集）。
 
 ### 方式 A：标准 npm 接入（推荐）
 
-在 Agent 的 MCP 配置中注册 `@friday-ai-codes/mcp@0.9.1` 并显式开启 `sop` 工具集：
+在 Agent 的 MCP 配置中注册 `@friday-ai-codes/mcp@0.9.2` 并显式开启 `sop` 工具集：
 
 ```json
 {
   "mcpServers": {
     "friday": {
       "command": "npx",
-      "args": ["-y", "@friday-ai-codes/mcp@0.9.1", "serve", "--toolsets", "sop"],
+      "args": ["-y", "@friday-ai-codes/mcp@0.9.2", "serve", "--toolsets", "sop"],
       "env": {
         "FRIDAY_BASE_URL": "https://friday.example.com",
         "FRIDAY_ACCESS_TOKEN": "<单空间访问令牌 friday_pat_...>"
@@ -45,7 +45,7 @@ Friday MCP 客户端读取环境变量 **`FRIDAY_BASE_URL`** 与 **`FRIDAY_ACCES
 FRIDAY_BASE_URL="https://friday.example.com" \
 FRIDAY_ACCESS_TOKEN="<friday_pat_...>" \
 FRIDAY_MCP_TOOLSETS="sop" \
-npx -y @friday-ai-codes/mcp@0.9.1 doctor
+npx -y @friday-ai-codes/mcp@0.9.2 doctor
 ```
 
 当输出 `doctor=exact`（或 `doctor=additive`）且 `toolsets=sop` 时，21 个 SOP 工具即可被完整发现与调用。
@@ -70,7 +70,8 @@ Friday SOP 采用**正交能力（Capability）权限模型**（不存在 `autho
 2. `sop_assets`：获取当前空间可用的角色（`roles`）、技能（`skills`）、沙箱镜像（`images`）、已登记密钥与变量名称清单（仅含名称不含明文）及已注册代码仓标识（`repositories`）。
 3. 若修改已有流程，先调 `sop_definitions`（传 `include_drafts=true` 可见尚未发布的新草稿）定位目标，再调 `sop_get`：
    - 默认 `include_code=false` 返回轻量拓扑与脚本摘要，节省上下文；
-   - 需要修改某几个节点时，传 `node_keys=["step_a", "step_b"]` 定向拉取这几个节点的完整源码。
+   - 需要修改某几个节点时，传 `node_keys=["step_a", "step_b"]` 定向拉取这几个节点的完整源码；
+   - 需要将工作流导出为可读可移植的 `friday.ai/sop-v1` YAML 文件（如纳入 Git 或跨空间迁移）时，传 `export_yaml=true`（可选叠加 `include_dependencies=true` 一并打包引用的全部子工作流与 AI 角色，输出自动剥离密钥明文并保持多行脚本/Prompt 的 `|` 原生代码块排版）。
 
 ### 第 2 步：遵循节点契约编写或局部合并草稿（`sop_save_draft`）
 
@@ -86,9 +87,10 @@ Friday SOP 采用**正交能力（Capability）权限模型**（不存在 `autho
     printf '{"outcome":"pass","summary":"构建与单测通过","routes":["verified"]}\n' > "$FRIDAY_RESULT_FILE"
     ```
   - 产出下游要读的文件时，在节点顶层 `artifactOutputs: [{"name": "report", "path": "out/report.json", "required": true}]` 声明工作区相对路径并把内容写到对应路径；下游节点通过环境变量 `$FRIDAY_ARTIFACTS`（JSON 索引）或共享环境工作区路径读取。
-- **优先局部合并，保护历史字段**：
+- **优先局部合并，保护历史字段（或直接导入 YAML）**：
   - 修改已有草稿时优先使用 `upsert_nodes` / `remove_nodes` + `draft_version` 乐观锁，不要每次整图覆盖，以免误删老流程里的 `config.runIn` 或未触碰节点的配置；
-  - 大改动前可先传 `dry_run=true` 预览结构化 `diff` 与校验问题，确认无误再落库。
+  - 大改动前可先传 `dry_run=true` 预览结构化 `diff` 与校验问题，确认无误再落库；
+  - 若已有 `friday.ai/sop-v1` YAML（单工作流 `kind: Workflow` 或完整包 `kind: WorkflowBundle`），可直接向 `sop_save_draft` 传入 `yaml_text`、`space_id` 与冲突策略 `on_conflict`（`"copy"` 另存副本并重写包内引用 / `"overwrite_draft"` 覆盖同名草稿 / `"fail"` 拒绝，支持 `dry_run=true` 预检）。
 
 ### 第 3 步：静态校验与启动前体检（`sop_validate`）
 
