@@ -14,18 +14,18 @@ Friday MCP 客户端读取环境变量 **`FRIDAY_BASE_URL`** 与 **`FRIDAY_ACCES
 - **单空间工作流 Agent 接口令牌（`kind="api"`，推荐）**：服务端仅放行 21 个 `sop_*` 工具与清单接口，启动参数请传 `serve --toolsets sop`（或设环境变量 `FRIDAY_MCP_TOOLSETS=sop`）。
 - **个人全局令牌（`kind="personal"`）**：如需同时使用代码召回与工作流编排，启动参数传 `serve --toolsets recall,project,sop`（或 `--toolsets all`）。
 
-> **版本要求**：本技能要求 **`@friday-ai-codes/mcp@0.9.2` 及以上版本**（`0.8.0` 及更早版本不包含新增的 12 个可编程工作流工具与 `sop` 独立工具集）。
+> **版本要求**：本技能要求 **`@friday-ai-codes/mcp@0.9.3` 及以上版本**（`0.8.0` 及更早版本不包含新增的 12 个可编程工作流工具与 `sop` 独立工具集）。
 
 ### 方式 A：标准 npm 接入（推荐）
 
-在 Agent 的 MCP 配置中注册 `@friday-ai-codes/mcp@0.9.2` 并显式开启 `sop` 工具集：
+在 Agent 的 MCP 配置中注册 `@friday-ai-codes/mcp@0.9.3` 并显式开启 `sop` 工具集：
 
 ```json
 {
   "mcpServers": {
     "friday": {
       "command": "npx",
-      "args": ["-y", "@friday-ai-codes/mcp@0.9.2", "serve", "--toolsets", "sop"],
+      "args": ["-y", "@friday-ai-codes/mcp@0.9.3", "serve", "--toolsets", "sop"],
       "env": {
         "FRIDAY_BASE_URL": "https://friday.example.com",
         "FRIDAY_ACCESS_TOKEN": "<单空间访问令牌 friday_pat_...>"
@@ -45,7 +45,7 @@ Friday MCP 客户端读取环境变量 **`FRIDAY_BASE_URL`** 与 **`FRIDAY_ACCES
 FRIDAY_BASE_URL="https://friday.example.com" \
 FRIDAY_ACCESS_TOKEN="<friday_pat_...>" \
 FRIDAY_MCP_TOOLSETS="sop" \
-npx -y @friday-ai-codes/mcp@0.9.2 doctor
+npx -y @friday-ai-codes/mcp@0.9.3 doctor
 ```
 
 当输出 `doctor=exact`（或 `doctor=additive`）且 `toolsets=sop` 时，21 个 SOP 工具即可被完整发现与调用。

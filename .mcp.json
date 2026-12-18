@@ -2,7 +2,7 @@
   "mcpServers": {
     "friday": {
       "command": "npx",
-      "args": ["-y", "@friday-ai-codes/mcp@0.9.2", "serve", "--toolsets", "all"]
+      "args": ["-y", "@friday-ai-codes/mcp@0.9.3", "serve", "--toolsets", "all"]
     }
   }
 }
